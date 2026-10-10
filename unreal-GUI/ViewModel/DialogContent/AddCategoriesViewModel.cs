@@ -57,8 +57,6 @@ namespace unreal_GUI.ViewModel
 
         private readonly CategoriesParser _categoriesParser;
 
-
-
         public AddCategoriesViewModel()
         {
             _categoriesParser = new CategoriesParser();

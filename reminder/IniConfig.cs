@@ -1,5 +1,4 @@
 using SoftCircuits.IniFileParser;
-using System.IO;
 
 namespace reminder
 {
@@ -10,7 +9,6 @@ namespace reminder
 
         public IniConfig(string configPath = "ShareSettings.ini")
         {
-            // 使用程序所在目录作为基准路径，确保开机自启动时能正确找到配置文件
             string baseDirectory = AppContext.BaseDirectory;
             ConfigPath = Path.Combine(baseDirectory, configPath);
             SharedConfig = new IniFile();

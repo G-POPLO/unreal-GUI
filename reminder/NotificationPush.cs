@@ -21,9 +21,6 @@ namespace reminder
             ToastNotificationManagerCompat.CreateToastNotifier().Show(toast);
         }
 
-
-
-
         /// <summary>
         /// 关闭指定的通知
         /// </summary>
@@ -51,8 +48,5 @@ namespace reminder
             var toast = new ToastNotification(toastContent.GetXml());
             ToastNotificationManagerCompat.CreateToastNotifier().Show(toast);
         }
-
-
-
     }
 }

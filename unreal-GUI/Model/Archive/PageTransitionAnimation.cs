@@ -1,4 +1,4 @@
-using System;
+锘縰sing System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
@@ -6,7 +6,7 @@ using System.Windows.Media.Animation;
 namespace unreal_GUI.Model.Achieve
 {
     /// <summary>
-    /// 页面跳转动画，在引入新的UI框架后已废弃
+    /// 椤甸潰璺宠浆鍔ㄧ敾锛屽湪寮曞叆鏂扮殑UI妗嗘灦鍚庡凡搴熷純
     /// </summary>
     public static class PageTransitionAnimation
     {
