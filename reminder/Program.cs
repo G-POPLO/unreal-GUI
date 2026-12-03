@@ -67,7 +67,9 @@ namespace reminder
                 }
                 else
                 {
-                    Console.WriteLine("获取最新截止时间失败");
+                    Console.WriteLine("获取时间失败");
+                    await Task.Delay(3000);
+                    Environment.Exit(0);
                 }
                 Console.WriteLine("程序执行完毕...");
                 Environment.Exit(0);

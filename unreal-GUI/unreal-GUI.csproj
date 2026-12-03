@@ -13,7 +13,7 @@
         <NuGetAuditLevel>moderate</NuGetAuditLevel>
         <ApplicationIcon>Icon\icon.ico</ApplicationIcon>       
         <Authors>C-Poplo</Authors>
-        <Version>0.6.3.1</Version>
+        <Version>0.6.3.2</Version>
         <Title>Unreal-GUI</Title>
         <AssemblyName>Unreal-GUI</AssemblyName>
         <DelaySign>True</DelaySign>
@@ -100,13 +100,13 @@
         <PackageReference Include="7-Zip.CommandLine" Version="25.1.0" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
-        <PackageReference Include="iNKORE.UI.WPF.Modern" Version="0.10.2.1" />
-        <PackageReference Include="Markdig" Version="1.4.0" />
+        <PackageReference Include="iNKORE.UI.WPF.Modern" Version="0.11.0" />
+        <PackageReference Include="Markdig" Version="1.6.0" />
         <PackageReference Include="Markdig.Wpf" Version="0.5.0.1" />
         <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
-        <PackageReference Include="NAudio.Wasapi" Version="3.1.0" />
+        <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
         <PackageReference Include="SoftCircuits.IniFileParser" Version="3.1.2" />
-        <PackageReference Include="ValueConverters" Version="3.1.22" />
+        <PackageReference Include="ValueConverters" Version="4.1.18" />
         
     </ItemGroup>
 

@@ -119,10 +119,10 @@ namespace reminder
 
             try
             {
-                // 等待目标元素出现，设置适当的超时时间（15秒）
+                // 等待目标元素出现，设置适当的超时时间（30秒）
                 var element = await page.WaitForSelectorAsync(selector, new PageWaitForSelectorOptions
                 {
-                    Timeout = 15000, // 超时时间设置为15秒
+                    Timeout = 30000, // 超时时间设置为30秒
                     State = WaitForSelectorState.Visible // 等待元素可见
                 });
 
