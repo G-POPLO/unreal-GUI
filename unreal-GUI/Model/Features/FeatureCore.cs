@@ -672,8 +672,8 @@ namespace unreal_GUI.Model.Features
                 // 复制资产到样本目录
                 foreach (var (relativeDestPath, sourceDir) in AssetPathsMap)
                 {
-                    // 获取目标文件的完整路径
-                    string destFilePath = Path.Combine(sampleDestDir, "Content", relativeDestPath.TrimStart('/'));
+                    // 获取目标文件的完整路径（relativeDestPath 已包含 /Content 前缀，无需再追加 Content）
+                    string destFilePath = Path.Combine(sampleDestDir, relativeDestPath.TrimStart('/'));
 
                     // 创建目标目录（如果不存在）
                     string? destDir = Path.GetDirectoryName(destFilePath);

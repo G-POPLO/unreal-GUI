@@ -17,8 +17,28 @@ namespace unreal_GUI
             viewModel = new QuickAccessViewModel();
             DataContext = viewModel;
 
+            // 压缩包拖拽识别
+            ArchiveDropZone.DragOver += ArchiveDropZone_DragOver;
+            ArchiveDropZone.Drop += ArchiveDropZone_Drop;
+
             // 订阅ModernDialog的导航请求事件以刷新自定义按钮
             ModernDialog.NavigationRequested += OnNavigationRequested;
+        }
+
+        private static void ArchiveDropZone_DragOver(object sender, DragEventArgs e)
+        {
+            e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void ArchiveDropZone_Drop(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
+            {
+                _ = viewModel.AcceptArchive(paths);
+            }
+
+            e.Handled = true;
         }
 
         private void OnNavigationRequested(object sender, string pageTag)

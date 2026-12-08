@@ -158,7 +158,8 @@ namespace unreal_GUI.Model.Basic
                     UseShellExecute = false,
                     CreateNoWindow = false,
                     RedirectStandardOutput = false,
-                    RedirectStandardError = true
+                    // 不重定向 stderr：避免无人读取导致管道写满、进程卡死；错误信息直接输出到控制台窗口
+                    RedirectStandardError = false
                 };
 
                 // 启动进程
@@ -317,7 +318,8 @@ namespace unreal_GUI.Model.Basic
                     UseShellExecute = false,
                     CreateNoWindow = false,
                     RedirectStandardOutput = false,
-                    RedirectStandardError = true
+                    // 不重定向 stderr：避免无人读取导致管道写满、进程卡死；错误信息直接输出到控制台窗口
+                    RedirectStandardError = false
                 };
 
                 // 启动进程
@@ -538,7 +540,8 @@ namespace unreal_GUI.Model.Basic
                 UseShellExecute = false,
                 CreateNoWindow = false,
                 RedirectStandardOutput = false,
-                RedirectStandardError = true
+                // 不重定向 stderr：避免无人读取导致管道写满、进程卡死；错误信息直接输出到控制台窗口
+                RedirectStandardError = false
             };
 
             using var process = new Process { StartInfo = processStartInfo };

@@ -47,11 +47,11 @@ namespace unreal_GUI.ViewModel
 
         private void LoadEngineList()
         {
-            if (File.Exists("settings.json"))
+            if (File.Exists(AppPaths.SettingsFilePath))
             {
                 try
                 {
-                    var json = File.ReadAllText("settings.json");
+                    var json = File.ReadAllText(AppPaths.SettingsFilePath);
                     var settings = JsonSerializer.Deserialize<SettingsData>(json);
                     EngineList = settings?.Engines ?? [];
                 }

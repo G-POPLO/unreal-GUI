@@ -1,12 +1,25 @@
 ﻿﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Text.Json.Serialization;
 
 namespace unreal_GUI.Model
 {
     internal class JsonConfig
     { }
+
+    /// <summary>
+    /// 应用运行期固定路径
+    /// </summary>
+    public static class AppPaths
+    {
+        /// <summary>
+        /// settings.json 的唯一位置。
+        /// </summary>
+        public static string SettingsFilePath { get; } = Path.Combine(AppContext.BaseDirectory, "settings.json");
+    }
 
     /// <summary>
     /// 设置数据类

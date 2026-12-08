@@ -200,14 +200,14 @@ namespace unreal_GUI.ViewModel
             try
             {
                 // 检查settings.json文件是否存在
-                if (!File.Exists("settings.json"))
+                if (!File.Exists(AppPaths.SettingsFilePath))
                 {
                     MessageBox.Show("未找到settings.json文件，请先在设置中配置引擎路径", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
 
                 // 读取并解析JSON文件
-                var json = File.ReadAllText("settings.json");
+                var json = File.ReadAllText(AppPaths.SettingsFilePath);
                 var settings = JsonSerializer.Deserialize<SettingsData>(json);
 
                 if (settings == null || settings.Engines == null || settings.Engines.Count == 0)

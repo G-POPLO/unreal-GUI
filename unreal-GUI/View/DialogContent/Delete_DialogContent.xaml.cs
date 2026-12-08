@@ -24,11 +24,11 @@ namespace unreal_GUI.Model
 
         private void LoadCustomButtons()
         {
-            if (File.Exists("settings.json"))
+            if (File.Exists(AppPaths.SettingsFilePath))
             {
                 try
                 {
-                    var json = File.ReadAllText("settings.json");
+                    var json = File.ReadAllText(AppPaths.SettingsFilePath);
                     var settings = JsonSerializer.Deserialize<SettingsData>(json);
                     ButtonsListBox.ItemsSource = settings?.CustomButtons ?? [];
                 }
@@ -46,37 +46,47 @@ namespace unreal_GUI.Model
 
         private void DeleteButton_Click(object sender, RoutedEventArgs e)
         {
-
             // 从JSON文件中删除相应的条目
-            if (ButtonsListBox.SelectedItem != null)
+            if (ButtonsListBox.SelectedItem is not CustomButton selectedItem)
             {
-                var selectedItem = ButtonsListBox.SelectedItem as CustomButton;
-                // 获取选中项的名称
-                var name = selectedItem?.Name;
+                return;
+            }
+
+            try
+            {
+                if (!File.Exists(AppPaths.SettingsFilePath))
+                {
+                    return;
+                }
 
                 // 读取现有设置
-                if (File.Exists("settings.json"))
+                var json = File.ReadAllText(AppPaths.SettingsFilePath);
+                var settings = JsonSerializer.Deserialize<SettingsData>(json);
+
+                // 配置内容为字面量 null 或缺少字段时直接结束，避免空引用异常
+                if (settings?.CustomButtons == null)
                 {
-                    var json = File.ReadAllText("settings.json");
-                    var settings = JsonSerializer.Deserialize<SettingsData>(json);
-
-                    // 删除选中的条目
-                    if (settings.CustomButtons != null)
-                    {
-                        settings.CustomButtons.RemoveAll(item => item.Name == name);
-
-                        // 保存更新后的设置
-                        var jsonSettings = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-                        File.WriteAllText("settings.json", jsonSettings);
-
-                        // 更新 ListBox 的数据源
-                        ButtonsListBox.ItemsSource = null;
-                        ButtonsListBox.ItemsSource = settings.CustomButtons;
-
-                        // 触发删除完成事件
-                        DeleteCompleted?.Invoke(this, EventArgs.Empty);
-                    }
+                    MessageBox.Show("配置文件内容无效，无法删除。请检查 settings.json。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
                 }
+
+                // 删除选中的条目
+                settings.CustomButtons.RemoveAll(item => item.Name == selectedItem.Name);
+
+                // 保存更新后的设置
+                var jsonSettings = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(AppPaths.SettingsFilePath, jsonSettings);
+
+                // 更新 ListBox 的数据源
+                ButtonsListBox.ItemsSource = null;
+                ButtonsListBox.ItemsSource = settings.CustomButtons;
+
+                // 触发删除完成事件
+                DeleteCompleted?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"删除失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

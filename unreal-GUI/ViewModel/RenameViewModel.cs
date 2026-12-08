@@ -77,7 +77,7 @@ namespace unreal_GUI.ViewModel
         }
 
         [RelayCommand(CanExecute = nameof(CanRename))]
-        private Task Rename()
+        private async Task Rename()
         {
             string projectPath = InputPath;
             string newName = OutputPath;
@@ -104,7 +104,7 @@ namespace unreal_GUI.ViewModel
                 {
                     Message = $"错误：找不到renom.exe工具文件";
 
-                    return Task.CompletedTask;
+                    return;
                 }
 
                 var processInfo = new ProcessStartInfo
@@ -122,11 +122,12 @@ namespace unreal_GUI.ViewModel
                 var process = Process.Start(processInfo);
                 if (process != null)
                 {
-                    process.WaitForExit(); // 等待重命名进程完成
+                    await process.WaitForExitAsync(); // 异步等待重命名进程完成，避免阻塞 UI 线程
 
                     if (process.ExitCode == 0)
                 {
                     SoundFX.PlaySound(4);
+                    Message = "重命名成功！";
                     // 如果是C++项目，需要额外重命名模块
                     if (IsProjectSelected && !IsBPSelected)
                     {
@@ -267,8 +268,6 @@ namespace unreal_GUI.ViewModel
                 SoundFX.PlaySound(2);
                 Message = $"重命名失败：{ex.Message}";
             }
-
-            return Task.CompletedTask;
         }
 
         private bool CanRename()

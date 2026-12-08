@@ -116,44 +116,44 @@ namespace unreal_GUI.Model.Features
         }
 
         /// <summary>
-        /// 使用System.Drawing压缩PNG图片
+        /// 压缩PNG图片
         /// </summary>
         /// <param name="inputPath">输入图片路径</param>
         /// <param name="outputPath">输出图片路径</param>
         /// <param name="quality">压缩质量（0-100，0最低质量，100最高质量）</param>
         /// <returns>是否压缩成功</returns>
-        public static bool CompressPng(string inputPath, string outputPath, int quality = 80)
-        {
-            try
-            {
-                // 验证质量参数
-                if (quality < 0 || quality > 100)
-                {
-                    quality = 80; // 默认值
-                }
+        //public static bool CompressPng(string inputPath, string outputPath, int quality = 80)
+        //{
+        //    try
+        //    {
+        //        // 验证质量参数
+        //        if (quality < 0 || quality > 100)
+        //        {
+        //            quality = 80; // 默认值
+        //        }
 
-                // 确保输出目录存在
-                string outputDirectory = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDirectory))
-                {
-                    Directory.CreateDirectory(outputDirectory);
-                }
+        //        // 确保输出目录存在
+        //        string outputDirectory = Path.GetDirectoryName(outputPath);
+        //        if (!string.IsNullOrEmpty(outputDirectory))
+        //        {
+        //            Directory.CreateDirectory(outputDirectory);
+        //        }
 
-                // 使用System.Drawing加载图片
-                using var image = Image.FromFile(inputPath);
+        //        // 使用System.Drawing加载图片
+        //        using var image = Image.FromFile(inputPath);
 
-                // 保存为PNG（System.Drawing的PNG压缩是自动的，不支持自定义压缩级别）
-                image.Save(outputPath, ImageFormat.Png);
+        //        // 保存为PNG
+        //        image.Save(outputPath, ImageFormat.Png);
 
-                return true;
-            }
-            catch (Exception ex)
-            {
-                // 记录错误
-                Debug.WriteLine($"PNG压缩失败：{ex.Message}");
-                return false;
-            }
-        }
+        //        return true;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        // 记录错误
+        //        Debug.WriteLine($"PNG压缩失败：{ex.Message}");
+        //        return false;
+        //    }
+        //}
 
         /// <summary>
         /// 使用System.Drawing压缩PNG图片并调整尺寸
@@ -164,71 +164,71 @@ namespace unreal_GUI.Model.Features
         /// <param name="maxHeight">最大高度（0表示不限制）</param>
         /// <param name="quality">压缩质量（0-100，0最低质量，100最高质量）</param>
         /// <returns>是否压缩成功</returns>
-        public static bool CompressPngAndResize(string inputPath, string outputPath, int maxWidth = 0, int maxHeight = 0, int quality = 80)
-        {
-            try
-            {
-                // 验证质量参数
-                if (quality < 0 || quality > 100)
-                {
-                    quality = 80; // 默认值
-                }
+        //public static bool CompressPngAndResize(string inputPath, string outputPath, int maxWidth = 0, int maxHeight = 0, int quality = 80)
+        //{
+        //    try
+        //    {
+        //        // 验证质量参数
+        //        if (quality < 0 || quality > 100)
+        //        {
+        //            quality = 80; // 默认值
+        //        }
 
-                // 确保输出目录存在
-                string outputDirectory = Path.GetDirectoryName(outputPath);
-                if (!string.IsNullOrEmpty(outputDirectory))
-                {
-                    Directory.CreateDirectory(outputDirectory);
-                }
+        //        // 确保输出目录存在
+        //        string outputDirectory = Path.GetDirectoryName(outputPath);
+        //        if (!string.IsNullOrEmpty(outputDirectory))
+        //        {
+        //            Directory.CreateDirectory(outputDirectory);
+        //        }
 
-                // 使用System.Drawing加载图片
-                using var originalImage = Image.FromFile(inputPath);
-                int newWidth = originalImage.Width;
-                int newHeight = originalImage.Height;
+        //        // 使用System.Drawing加载图片
+        //        using var originalImage = Image.FromFile(inputPath);
+        //        int newWidth = originalImage.Width;
+        //        int newHeight = originalImage.Height;
 
-                // 如果需要调整尺寸
-                if (maxWidth > 0 || maxHeight > 0)
-                {
-                    // 计算新尺寸，保持宽高比
-                    if (maxWidth > 0 && originalImage.Width > maxWidth)
-                    {
-                        newWidth = maxWidth;
-                        newHeight = (int)Math.Round((double)originalImage.Height * newWidth / originalImage.Width);
-                    }
+        //        // 如果需要调整尺寸
+        //        if (maxWidth > 0 || maxHeight > 0)
+        //        {
+        //            // 计算新尺寸，保持宽高比
+        //            if (maxWidth > 0 && originalImage.Width > maxWidth)
+        //            {
+        //                newWidth = maxWidth;
+        //                newHeight = (int)Math.Round((double)originalImage.Height * newWidth / originalImage.Width);
+        //            }
 
-                    if (maxHeight > 0 && newHeight > maxHeight)
-                    {
-                        newHeight = maxHeight;
-                        newWidth = (int)Math.Round((double)originalImage.Width * newHeight / originalImage.Height);
-                    }
+        //            if (maxHeight > 0 && newHeight > maxHeight)
+        //            {
+        //                newHeight = maxHeight;
+        //                newWidth = (int)Math.Round((double)originalImage.Width * newHeight / originalImage.Height);
+        //            }
 
-                    // 创建调整尺寸后的图片
-                    using var resizedBitmap = new Bitmap(newWidth, newHeight);
-                    using (var graphics = Graphics.FromImage(resizedBitmap))
-                    {
-                        graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                        graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-                        graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
-                        graphics.DrawImage(originalImage, 0, 0, newWidth, newHeight);
-                    }
+        //            // 创建调整尺寸后的图片
+        //            using var resizedBitmap = new Bitmap(newWidth, newHeight);
+        //            using (var graphics = Graphics.FromImage(resizedBitmap))
+        //            {
+        //                graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        //                graphics.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+        //                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+        //                graphics.DrawImage(originalImage, 0, 0, newWidth, newHeight);
+        //            }
 
-                    // 保存为PNG
-                    resizedBitmap.Save(outputPath, ImageFormat.Png);
-                }
-                else
-                {
-                    // 不需要调整尺寸，直接保存
-                    originalImage.Save(outputPath, ImageFormat.Png);
-                }
+        //            // 保存为PNG
+        //            resizedBitmap.Save(outputPath, ImageFormat.Png);
+        //        }
+        //        else
+        //        {
+        //            // 不需要调整尺寸，直接保存
+        //            originalImage.Save(outputPath, ImageFormat.Png);
+        //        }
 
-                return true;
-            }
-            catch (Exception ex)
-            {
-                // 记录错误
-                Debug.WriteLine($"PNG压缩和调整尺寸失败：{ex.Message}");
-                return false;
-            }
-        }
+        //        return true;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        // 记录错误
+        //        Debug.WriteLine($"PNG压缩和调整尺寸失败：{ex.Message}");
+        //        return false;
+        //    }
+        //}
     }
 }

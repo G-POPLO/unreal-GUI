@@ -20,8 +20,8 @@ namespace unreal_GUI.Model.Features
             using RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true);
             if (enable)
             {
-                // 添加开机自启项
-                key.SetValue(AppName, exePath);
+                // 添加开机自启项（路径加引号，避免安装目录含空格时被截断）
+                key.SetValue(AppName, $"\"{exePath}\"");
 
             }
             else

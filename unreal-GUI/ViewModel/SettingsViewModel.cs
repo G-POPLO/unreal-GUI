@@ -80,7 +80,7 @@ namespace unreal_GUI.ViewModel
         public partial string DefaultOutputPath { get; set; } = string.Empty;
 
 
-        private static readonly string SettingsFilePath = Path.Combine(AppContext.BaseDirectory, "settings.json");
+        private static readonly string SettingsFilePath = AppPaths.SettingsFilePath;
 
         public SettingsViewModel()
         {

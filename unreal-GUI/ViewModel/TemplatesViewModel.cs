@@ -562,12 +562,12 @@ namespace unreal_GUI.ViewModel
         // 初始化引擎列表 - 使用SettingsViewModel中的数据结构获取引擎信息
         private async Task InitializeEngineListAsync()
         {
-            if (!File.Exists("settings.json"))
+            if (!File.Exists(AppPaths.SettingsFilePath))
             {
                 return;
             }
 
-            string jsonContent = await File.ReadAllTextAsync("settings.json");
+            string jsonContent = await File.ReadAllTextAsync(AppPaths.SettingsFilePath);
             // 从jsonContent反序列化设置数据
             var settings = JsonSerializer.Deserialize<SettingsData>(jsonContent);
 

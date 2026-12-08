@@ -215,9 +215,9 @@ namespace unreal_GUI.Model.Basic
                 {
                     // 读取现有设置
                     var settings = new SettingsData();
-                    if (File.Exists("settings.json"))
+                    if (File.Exists(AppPaths.SettingsFilePath))
                     {
-                        var json = File.ReadAllText("settings.json");
+                        var json = File.ReadAllText(AppPaths.SettingsFilePath);
                         settings = JsonSerializer.Deserialize<SettingsData>(json) ?? new SettingsData();
                     }
 
@@ -229,7 +229,7 @@ namespace unreal_GUI.Model.Basic
                     settings.CustomButtons.Add(new CustomButton { Name = buttonName, Path = folderPath });
                     // 保存更新后的设置
                     var jsonSettings = JsonSerializer.Serialize(settings, options);
-                    File.WriteAllText("settings.json", jsonSettings);
+                    File.WriteAllText(AppPaths.SettingsFilePath, jsonSettings);
                 }
             }
 
@@ -253,9 +253,9 @@ namespace unreal_GUI.Model.Basic
             var content = new Delete_DialogContent();
 
             // 读取现有设置并更新 ListBox
-            if (File.Exists("settings.json"))
+            if (File.Exists(AppPaths.SettingsFilePath))
             {
-                var json = File.ReadAllText("settings.json");
+                var json = File.ReadAllText(AppPaths.SettingsFilePath);
                 var settings = JsonSerializer.Deserialize<SettingsData>(json);
 
                 if (settings?.CustomButtons != null)
@@ -347,29 +347,26 @@ namespace unreal_GUI.Model.Basic
                     // 获取生成的类别文本
                     string categoriesText = content.ViewModel.GeneratedCategoriesText;
 
-                    if (!string.IsNullOrEmpty(categoriesText))
+                    if (string.IsNullOrEmpty(categoriesText))
                     {
-                        // 调用AppendTextToFile函数将文本附加到文件
-                        bool appendSuccess = await AppendTextToFile(categoriesFilePath, categoriesText);
+                        await ShowInfoAsync("没有生成类别文本，请先填写必要信息并点击'生成Categories文本'按钮。", "提示");
+                        return result;
+                    }
 
-                        if (appendSuccess)
+                    // 写入失败时 AppendTextToFile 已弹出包含真实原因的提示，这里不再给出误导性文案
+                    if (await AppendTextToFile(categoriesFilePath, categoriesText))
+                    {
+                        // 通知用户保存成功
+                        await ShowInfoAsync("类别已成功添加到TemplateCategories.ini文件。", "成功");
+
+                        // 如果用户已选择图标，提示用户复制图标到正确位置
+                        if (!string.IsNullOrEmpty(content.ViewModel.IconPath))
                         {
-                            // 通知用户保存成功
-                            await ShowInfoAsync("类别已成功添加到TemplateCategories.ini文件。", "成功");
+                            string targetIconPath = Path.Combine(enginePath, "Templates", "Media", content.ViewModel.CategoryKey + "_2X.png");
+                            Directory.CreateDirectory(Path.GetDirectoryName(targetIconPath));
 
-                            // 如果用户已选择图标，提示用户复制图标到正确位置
-                            if (!string.IsNullOrEmpty(content.ViewModel.IconPath))
-                            {
-                                string targetIconPath = Path.Combine(enginePath, "Templates", "Media", content.ViewModel.CategoryKey + "_2X.png");
-                                Directory.CreateDirectory(Path.GetDirectoryName(targetIconPath));
-
-                                // 复制图标到目标位置
-                                File.Copy(content.ViewModel.IconPath, targetIconPath, true);
-                            }
-                        }
-                        else
-                        {
-                            await ShowInfoAsync("没有生成类别文本，请先填写必要信息并点击'生成Categories文本'按钮。", "提示");
+                            // 复制图标到目标位置
+                            File.Copy(content.ViewModel.IconPath, targetIconPath, true);
                         }
                     }
                 }

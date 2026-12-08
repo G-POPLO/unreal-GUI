@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -13,16 +15,51 @@ namespace unreal_GUI.ViewModel
 {
     public partial class QuickAccessViewModel : ObservableObject
     {
+        private static readonly HashSet<string> ArchiveExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".7z", ".zip", ".rar", ".tar", ".gz", ".bz2", ".xz"
+        };
+
         [ObservableProperty]
         public partial ObservableCollection<object> Engines { get; set; } = [];
 
         [ObservableProperty]
         public partial ObservableCollection<object> CustomButtons { get; set; } = [];
 
+        /// <summary>
+        /// 拖拽识别到的压缩包完整路径
+        /// </summary>
+        [ObservableProperty]
+        public partial string? ArchivePath { get; set; }
+
+        /// <summary>
+        /// 压缩包文件名
+        /// </summary>
+        public string ArchiveFileName => string.IsNullOrEmpty(ArchivePath) ? string.Empty : Path.GetFileName(ArchivePath);
+
+        partial void OnArchivePathChanged(string? value) => OnPropertyChanged(nameof(ArchiveFileName));
+
         public QuickAccessViewModel()
         {
             LoadEngineList();
 
+        }
+
+        /// <summary>
+        /// 接收拖拽的文件路径，识别其中的压缩包
+        /// </summary>
+        [RelayCommand]
+        public async Task AcceptArchive(IEnumerable<string>? paths)
+        {
+            var archive = paths?.FirstOrDefault(p => File.Exists(p) && ArchiveExtensions.Contains(Path.GetExtension(p)));
+
+            if (archive is null)
+            {
+                await ModernDialog.ShowErrorAsync("请拖拽 .7z、.zip、.rar 等压缩包文件", "未识别到压缩包");
+                return;
+            }
+
+            ArchivePath = archive;
         }
 
         [RelayCommand]
@@ -100,9 +137,14 @@ namespace unreal_GUI.ViewModel
 
         private void LoadEngineList()
         {
-            if (File.Exists("settings.json"))
+            try
             {
-                var json = File.ReadAllText("settings.json");
+                if (!File.Exists(AppPaths.SettingsFilePath))
+                {
+                    return;
+                }
+
+                var json = File.ReadAllText(AppPaths.SettingsFilePath);
                 var settings = JsonSerializer.Deserialize<SettingsData>(json);
                 var engineList = settings?.Engines ?? [];
                 Engines = new ObservableCollection<object>(engineList.Select(e => new { DisplayName = $"UE {e.Version}", e.Path }));
@@ -110,16 +152,33 @@ namespace unreal_GUI.ViewModel
                 var customButtonList = settings?.CustomButtons ?? [];
                 CustomButtons = new ObservableCollection<object>(customButtonList.Select(cb => new { DisplayName = cb.Name, cb.Path }));
             }
+            catch
+            {
+              
+                Engines = [];
+                CustomButtons = [];
+                _ = ModernDialog.ShowInfoAsync("settings.json 文件已损坏，已重置为默认状态", "提示");
+            }
         }
 
         public void LoadCustomButtons()
         {
-            if (File.Exists("settings.json"))
+            try
             {
-                var json = File.ReadAllText("settings.json");
+                if (!File.Exists(AppPaths.SettingsFilePath))
+                {
+                    return;
+                }
+
+                var json = File.ReadAllText(AppPaths.SettingsFilePath);
                 var settings = JsonSerializer.Deserialize<SettingsData>(json);
                 var customButtonList = settings?.CustomButtons ?? [];
                 CustomButtons = new ObservableCollection<object>(customButtonList.Select(cb => new { DisplayName = cb.Name, cb.Path }));
+            }
+            catch
+            {
+                CustomButtons = [];
+                _ = ModernDialog.ShowInfoAsync("settings.json 文件已损坏，已重置为默认状态", "提示");
             }
         }
 

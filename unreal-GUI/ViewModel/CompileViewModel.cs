@@ -20,6 +20,10 @@ namespace unreal_GUI.ViewModel
     {
         private string? pluginName;
 
+        // 编译日志缓冲：输出回调只入队，由 UI 线程批量刷新，避免逐行字符串拼接与 Dispatcher 洪泛
+        private readonly StringBuilder _pendingLog = new();
+        private bool _logFlushScheduled;
+
         [ObservableProperty]
         public partial EngineInfo SelectedEngine { get; set; } = null!;
 
@@ -224,6 +228,10 @@ namespace unreal_GUI.ViewModel
 
             // 清空上一次的日志
             LogText = string.Empty;
+            lock (_pendingLog)
+            {
+                _pendingLog.Clear();
+            }
 
             try
             {
@@ -268,6 +276,9 @@ namespace unreal_GUI.ViewModel
                 process.BeginErrorReadLine();
                 await process.WaitForExitAsync();
 
+                // 进程退出后把缓冲区剩余日志刷到界面
+                FlushLog();
+
                 if (process.ExitCode == 0)
                 {
                     TipsText = "编译成功！";
@@ -299,12 +310,43 @@ namespace unreal_GUI.ViewModel
             }
         }
 
-        // 跨线程安全地往 LogText 追加一行
+        // 跨线程安全地往日志缓冲区追加一行，同一时间最多只有一个待执行的刷新任务
         private void AppendLog(string line)
         {
+            lock (_pendingLog)
+            {
+                _pendingLog.AppendLine(line);
+                if (_logFlushScheduled)
+                {
+                    return;
+                }
+                _logFlushScheduled = true;
+            }
+
             if (Application.Current?.Dispatcher is { } dispatcher)
             {
-                dispatcher.BeginInvoke(() => LogText += line + Environment.NewLine);
+                dispatcher.BeginInvoke(FlushLog);
+            }
+            else
+            {
+                FlushLog();
+            }
+        }
+
+        // 在 UI 线程一次性把缓冲区内容拼接到 LogText
+        private void FlushLog()
+        {
+            string chunk;
+            lock (_pendingLog)
+            {
+                chunk = _pendingLog.ToString();
+                _pendingLog.Clear();
+                _logFlushScheduled = false;
+            }
+
+            if (chunk.Length > 0)
+            {
+                LogText += chunk;
             }
         }
 
@@ -349,14 +391,14 @@ namespace unreal_GUI.ViewModel
 
         private void LoadEngineList()
         {
-            if (!File.Exists("settings.json"))
+            if (!File.Exists(AppPaths.SettingsFilePath))
             {
                 return;
             }
 
             try
             {
-                var json = File.ReadAllText("settings.json");
+                var json = File.ReadAllText(AppPaths.SettingsFilePath);
                 var settings = JsonSerializer.Deserialize<SettingsData>(json);
                 foreach (var engine in settings?.Engines ?? [])
                 {

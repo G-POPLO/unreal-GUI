@@ -52,10 +52,11 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}" -replace '^v', ''
+          $tagEscaped = [regex]::Escape($tag)
           $content = Get-Content CHANGELOG.md -Raw
 
-          # 尝试匹配 "## [$tag]" 或 "## [$tag] -" 之间的内容
-          $pattern = "(?ms)## \[$tag\].*?\n(.*?)(?=\n## |\Z)"
+          # 匹配 "## [0.6.3.2]" 之间的内容，兼容 Markdown 转义后的 "## \[0.6.3.2]"
+          $pattern = "(?ms)^##\s*\\?\[$tagEscaped\\?\]\s*.*?\n(.*?)(?=\n\s*##\s*\\?\[|\Z)"
           $match = [regex]::Match($content, $pattern)
 
           if ($match.Success) {
@@ -77,18 +78,19 @@ jobs:
           generate_release_notes: true
           name: ${{ steps.get_version.outputs.version }}
 
-  winget:
-    needs: build        # 等待 Release 创建成功后再提交 WinGet manifest
-    runs-on: windows-latest
-
-    steps:
-      - name: WinGet Releaser
-        uses: vedantmgoyal9/winget-releaser@v2
-        with:
-          identifier: C-POPLO.Unreal-GUI
-          installers-regex: .(exe|msi|msix|appx)(bundle){0,1}$
-          max-versions-to-keep: 3
-          release-repository: ${{ github.event.repository.name }}
-          release-tag: ${{ github.event.release.tag_name || github.ref_name }}
-          token: ${{ secrets.WINGET_TOKEN }}
-          fork-user: ${{ github.repository_owner }}
+  # WinGet 发布暂时停用，只专注于 GitHub Release
+  # winget:
+  #   needs: build        # 等待 Release 创建成功后再提交 WinGet manifest
+  #   runs-on: windows-latest
+  #
+  #   steps:
+  #     - name: WinGet Releaser
+  #       uses: vedantmgoyal9/winget-releaser@v2
+  #       with:
+  #         identifier: C-POPLO.Unreal-GUI
+  #         installers-regex: .(exe|msi|msix|appx)(bundle){0,1}$
+  #         max-versions-to-keep: 3
+  #         release-repository: ${{ github.event.repository.name }}
+  #         release-tag: ${{ github.event.release.tag_name || github.ref_name }}
+  #         token: ${{ secrets.WINGET_TOKEN }}
+  #         fork-user: ${{ github.repository_owner }}

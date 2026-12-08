@@ -4,6 +4,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Threading.Tasks;
+using unreal_GUI.Model;
 using unreal_GUI.Model.Basic;
 using unreal_GUI.Model.Features;
 
@@ -106,7 +107,7 @@ namespace unreal_GUI.ViewModel
         public async Task InitializeJson_Async()
         {
 
-            if (!File.Exists("settings.json"))
+            if (!File.Exists(AppPaths.SettingsFilePath))
             {
                 var result = await ModernDialog.ShowConfirmAsync("未检测到引擎，请先去设置引擎目录", "提示");
 
