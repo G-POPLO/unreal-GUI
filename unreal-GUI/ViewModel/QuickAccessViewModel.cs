@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using unreal_GUI.Model;
 using unreal_GUI.Model.Basic;
+using unreal_GUI.Model.Features;
 
 namespace unreal_GUI.ViewModel
 {
@@ -39,6 +40,18 @@ namespace unreal_GUI.ViewModel
 
         partial void OnArchivePathChanged(string? value) => OnPropertyChanged(nameof(ArchiveFileName));
 
+        /// <summary>
+        /// 是否正在安装插件
+        /// </summary>
+        [ObservableProperty]
+        public partial bool IsInstallingPlugin { get; set; }
+
+        /// <summary>
+        /// 插件安装状态文本
+        /// </summary>
+        [ObservableProperty]
+        public partial string PluginInstallStatus { get; set; } = string.Empty;
+
         public QuickAccessViewModel()
         {
             LoadEngineList();
@@ -60,6 +73,103 @@ namespace unreal_GUI.ViewModel
             }
 
             ArchivePath = archive;
+        }
+
+        /// <summary>
+        /// 拖入插件压缩包，自动解压并安装到对应版本的引擎
+        /// </summary>
+        [RelayCommand]
+        public async Task InstallPlugin(IEnumerable<string>? paths)
+        {
+            if (IsInstallingPlugin)
+            {
+                return;
+            }
+
+            var archive = paths?.FirstOrDefault(p => File.Exists(p) && ArchiveExtensions.Contains(Path.GetExtension(p)));
+            if (archive is null)
+            {
+                await ModernDialog.ShowErrorAsync("请拖拽 .7z、.zip、.rar 等插件压缩包文件", "未识别到压缩包");
+                return;
+            }
+
+            ArchivePath = archive;
+            IsInstallingPlugin = true;
+            PluginInstallStatus = $"正在安装 {Path.GetFileName(archive)} ...";
+
+            try
+            {
+                var result = await PluginInstaller.InstallAsync(archive, LoadEngines());
+                PluginInstallStatus = result.Message;
+
+                if (result.Success)
+                {
+                    SoundFX.PlaySound(0);
+                    await ModernDialog.ShowInfoAsync($"{result.Message}\n{result.DestinationPath}", "插件安装成功");
+                }
+                else
+                {
+                    await ModernDialog.ShowErrorAsync(result.Message, result.VersionMismatch ? "版本不对应" : "安装失败");
+                }
+            }
+            finally
+            {
+                IsInstallingPlugin = false;
+            }
+        }
+
+        /// <summary>
+        /// 获取已配置的引擎列表，并自动识别 Epic 启动器中已安装的引擎路径
+        /// </summary>
+        private static List<EngineInfo> LoadEngines()
+        {
+            List<EngineInfo> engines = [];
+
+            // settings.json 中手动配置的引擎
+            if (File.Exists(AppPaths.SettingsFilePath))
+            {
+                try
+                {
+                    var settings = JsonSerializer.Deserialize<SettingsData>(File.ReadAllText(AppPaths.SettingsFilePath));
+                    engines.AddRange(settings?.Engines ?? []);
+                }
+                catch
+                {
+                    // settings.json 损坏时忽略，继续尝试自动识别
+                }
+            }
+
+            // 从 Epic 启动器的 LauncherInstalled.dat 自动识别引擎路径
+            try
+            {
+                var launcherDataPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                    "Epic", "UnrealEngineLauncher", "LauncherInstalled.dat");
+
+                if (File.Exists(launcherDataPath))
+                {
+                    var data = JsonSerializer.Deserialize<LauncherInstalledData>(File.ReadAllText(launcherDataPath));
+                    foreach (var entry in data?.InstallationList ?? [])
+                    {
+                        if (entry.ArtifactId?.StartsWith("UE_") == true
+                            && !string.IsNullOrEmpty(entry.InstallLocation)
+                            && !engines.Any(e => string.Equals(e.Path, entry.InstallLocation, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            engines.Add(new EngineInfo
+                            {
+                                Path = entry.InstallLocation,
+                                Version = entry.ArtifactId["UE_".Length..]
+                            });
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // 自动识别失败时仅使用 settings.json 中的引擎
+            }
+
+            return engines;
         }
 
         [RelayCommand]

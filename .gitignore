@@ -181,8 +181,7 @@ Inno Setup/Output/
 # documentation
 doc/
 # code_test相关
-code_test/output
-code_test/input
+code_test/**
 
 .understand-anything
 .claude

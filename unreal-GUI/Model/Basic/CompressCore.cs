@@ -158,7 +158,6 @@ namespace unreal_GUI.Model.Basic
                     UseShellExecute = false,
                     CreateNoWindow = false,
                     RedirectStandardOutput = false,
-                    // 不重定向 stderr：避免无人读取导致管道写满、进程卡死；错误信息直接输出到控制台窗口
                     RedirectStandardError = false
                 };
 

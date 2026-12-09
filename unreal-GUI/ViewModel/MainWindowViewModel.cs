@@ -6,7 +6,6 @@ using System.IO;
 using System.Threading.Tasks;
 using unreal_GUI.Model;
 using unreal_GUI.Model.Basic;
-using unreal_GUI.Model.Features;
 
 
 namespace unreal_GUI.ViewModel
@@ -58,27 +57,6 @@ namespace unreal_GUI.ViewModel
             if (Properties.Settings.Default.AutoUpdate)
             {
                 await UpdateAndExtract.CheckForUpdatesAsync(); // 检查更新
-            }
-        }
-
-        public static async Task CheckFabAsset()
-        {
-            if (Properties.Settings.Default.AutoClaimEnabled)
-            {
-                // 只有当本机时间大于LimitedTime或LimitedTime为空时才调用
-                DateTime limitedTime = Properties.Settings.Default.LimitedTime;
-                DateTime defaultTime = new(1990, 1, 1);
-
-                if (DateTime.Now > limitedTime || limitedTime == defaultTime)
-                {
-                    await Fab_Notification.GetLimitedTimeFreeEndDate();
-                }
-                else
-                {
-                    // 截图测试，仅Debug用
-                    //await Fab_Notification.GetLimitedTimeFreeEndDate();
-                    //await Playwright.GetPageContentAsync("https://bot.sannysoft.com/");
-                }
             }
         }
 

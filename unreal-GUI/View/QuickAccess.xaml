@@ -16,45 +16,35 @@
             <StackPanel Margin="10">
                 <!-- 页面标题 -->
                 <TextBlock Text="快速访问" FontSize="24" FontWeight="Bold" Margin="0,0,0,20"/>
-                <!-- 压缩包卡片 -->
-                <Border Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" 
-           
-             CornerRadius="4" Margin="0,0,0,20">
+              
+
+                <!-- 自动安装插件卡片 -->
+                <Border Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}"
+                        CornerRadius="4" Margin="0,0,0,20">
                     <StackPanel Margin="15">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
-                            <ui:FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE7B8;" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="压缩包" FontSize="18" FontWeight="SemiBold"/>
+                            <ui:FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE896;" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="自动安装插件" FontSize="18" FontWeight="SemiBold"/>
                         </StackPanel>
 
-                        <Border x:Name="ArchiveDropZone"
-                   AllowDrop="True"
-                   CornerRadius="4" BorderThickness="2" Padding="20"
-                   BorderBrush="{DynamicResource TextFillColorSecondaryBrush}"
-                   Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                        <Border x:Name="PluginInstallDropZone"
+                                AllowDrop="True"
+                                CornerRadius="4" BorderThickness="2" Padding="20"
+                                BorderBrush="{DynamicResource TextFillColorSecondaryBrush}"
+                                Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
                             <StackPanel>
-                                <!-- 未识别到压缩包时的提示 -->
-                                <StackPanel Visibility="{Binding ArchivePath, Converter={StaticResource NullToVisibilityInverterConverter}}">
-                                    <ui:FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE7B8;" FontSize="32"
-                                    HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                                    <TextBlock Text="将压缩包拖拽到此处" HorizontalAlignment="Center" FontSize="14"/>
-                                    <TextBlock Text="支持 .7z / .zip / .rar 等格式" HorizontalAlignment="Center" Margin="0,5,0,0"
-                                  FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                </StackPanel>
-
-                                <!-- 识别到的压缩包路径 -->
-                                <StackPanel Visibility="{Binding ArchivePath, Converter={StaticResource NullToVisibilityConverter}}">
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                                        <ui:FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE73E;" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding ArchiveFileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding ArchivePath}" TextWrapping="Wrap" FontSize="12"
-                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                                </StackPanel>
+                                <ui:FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE7B8;" FontSize="32"
+                                             HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                <TextBlock Text="将插件压缩包拖拽到此处，自动识别版本并安装" HorizontalAlignment="Center" FontSize="14"/>
+                                <TextBlock Text="自动解压并仅复制必要文件到对应引擎的 Marketplace 目录" HorizontalAlignment="Center"
+                                           Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+                                <TextBlock Text="{Binding PluginInstallStatus}" Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap"
+                                           Visibility="{Binding PluginInstallStatus, Converter={StaticResource StringToVisibilityConverter}}"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </Border>
-
 
                 <!-- 插件目录卡片 -->
                 <Border Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" 
