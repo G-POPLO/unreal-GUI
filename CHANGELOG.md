@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ***
 
+## \[0.6.5.0] - 2026-12-26
+
+### 问题修复
+
+- 修复极少数情况下，复数对话框同时弹出导致应用程序抛出异常的问题
+
+### 改进与优化
+
+- 重构 `ModernDialog`：`快速访问`的自定义按钮、模板类别添加改为对话框数据返回后由 ViewModel 持久化保存
+- 主程序：文件/文件夹选择改用 WPF 原生对话框，移除 `WinForms` 对话框依赖
+- 重构`CompressCore.cs`：统一 7za 调用封装、并发读取输出流、使用显示 UTF-8 编码、方法`GenerateFileLists`改用纯 C# 生成，不再使用Powershell清单生成代码
+- Reminder：移除 WinForms 配置
+
 ## \[0.6.4.0] - 2026-12-09
 
 ### 新功能
