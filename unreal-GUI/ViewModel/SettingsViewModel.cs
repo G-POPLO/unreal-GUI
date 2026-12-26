@@ -12,7 +12,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Forms;
+
 using unreal_GUI.Model;
 using unreal_GUI.Model.Basic;
 using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
@@ -206,21 +206,20 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private void BrowseDefaultOutput()
         {
-            using var dialog = new FolderBrowserDialog
+            var dialog = new OpenFolderDialog
             {
-                Description = "选择默认输出文件夹",
-                UseDescriptionForTitle = true
+                Title = "选择默认输出文件夹"
             };
 
             // 如果已有默认路径，设置为初始目录
             if (!string.IsNullOrWhiteSpace(DefaultOutputPath) && Directory.Exists(DefaultOutputPath))
             {
-                dialog.SelectedPath = DefaultOutputPath;
+                dialog.InitialDirectory = DefaultOutputPath;
             }
 
-            if (dialog.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
             {
-                DefaultOutputPath = dialog.SelectedPath;
+                DefaultOutputPath = dialog.FolderName;
             }
         }
 

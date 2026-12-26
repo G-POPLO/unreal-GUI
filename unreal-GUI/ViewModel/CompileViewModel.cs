@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -8,11 +9,11 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using System.Windows.Forms;
+
 using unreal_GUI.Model;
 using unreal_GUI.Model.Basic;
-// 显式使用 WPF 的 Application，避免与 System.Windows.Forms.Application 冲突
 using Application = System.Windows.Application;
+using ContentDialogButton = iNKORE.UI.WPF.Modern.Controls.ContentDialogButton;
 
 namespace unreal_GUI.ViewModel
 {
@@ -57,9 +58,7 @@ namespace unreal_GUI.ViewModel
                 Filter = "Unreal Plugin Files (*.uplugin)|*.uplugin"
             };
 
-            var result = dialog.ShowDialog();
-
-            if (result != DialogResult.OK)
+            if (dialog.ShowDialog() != true)
             {
                 return;
             }
@@ -91,22 +90,20 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private void SelectOutput()
         {
-            using var dialog = new FolderBrowserDialog
+            var dialog = new OpenFolderDialog
             {
-                Description = "选择输出文件夹",
-                UseDescriptionForTitle = true
+                Title = "选择输出文件夹"
             };
 
             // 如果已有输出路径，设置为初始目录
             if (!string.IsNullOrWhiteSpace(OutputPath) && Directory.Exists(OutputPath))
             {
-                dialog.SelectedPath = OutputPath;
+                dialog.InitialDirectory = OutputPath;
             }
 
-            DialogResult result = dialog.ShowDialog();
-            if (result == DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
             {
-                OutputPath = dialog.SelectedPath;
+                OutputPath = dialog.FolderName;
             }
         }
 
@@ -206,11 +203,12 @@ namespace unreal_GUI.ViewModel
                 return true;
             }
 
-            bool? confirmResult = await ModernDialog.ShowConfirmAsync(
+            bool confirmResult = await ModernDialog.ShowConfirmAsync(
                 $"输出文件夹 '{actualOutputPath}' 不为空，编译过程将删除该文件夹中的所有内容。是否继续？",
-                "确认编译？");
+                "确认编译？",
+                ContentDialogButton.Close);
 
-            if (confirmResult == true)
+            if (confirmResult)
             {
                 return true;
             }
@@ -374,11 +372,11 @@ namespace unreal_GUI.ViewModel
         // 询问用户是否打开日志文件
         private static async Task PromptToViewLog(string logPath)
         {
-            bool? confirm = await ModernDialog.ShowConfirmAsync(
+            bool confirm = await ModernDialog.ShowConfirmAsync(
                 $"编译失败，日志已保存到：\n{logPath}\n\n是否打开日志查看详情？",
                 "查看编译日志");
 
-            if (confirm == true)
+            if (confirm)
             {
                 // 用系统默认关联程序打开（通常是记事本）
                 Process.Start(new ProcessStartInfo

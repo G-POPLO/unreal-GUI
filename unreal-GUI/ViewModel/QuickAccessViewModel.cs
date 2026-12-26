@@ -234,15 +234,35 @@ namespace unreal_GUI.ViewModel
         }
 
         [RelayCommand]
-        private static async Task AddCustom()
+        private async Task AddCustom()
         {
-            await ModernDialog.ShowAddCustomDialogAsync(ModernDialog.GetOptions());
+            var button = await ModernDialog.ShowAddCustomDialogAsync();
+            if (button == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var settings = SettingsStore.Load();
+                settings.CustomButtons ??= [];
+                settings.CustomButtons.Add(button);
+                SettingsStore.Save(settings);
+                LoadCustomButtons();
+            }
+            catch (Exception ex)
+            {
+                await ModernDialog.ShowErrorAsync($"保存自定义按钮失败：{ex.Message}", "错误");
+            }
         }
 
         [RelayCommand]
-        private static async Task DeleteCustom()
+        private async Task DeleteCustom()
         {
-            await ModernDialog.ShowDeleteCustomDialogAsync();
+            if (await ModernDialog.ShowDeleteCustomDialogAsync())
+            {
+                LoadCustomButtons();
+            }
         }
 
         private void LoadEngineList()

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace unreal_GUI.Model
@@ -19,6 +20,34 @@ namespace unreal_GUI.Model
         /// settings.json 的唯一位置。
         /// </summary>
         public static string SettingsFilePath { get; } = Path.Combine(AppContext.BaseDirectory, "settings.json");
+    }
+
+    /// <summary>
+    /// settings.json 读写
+    /// </summary>
+    public static class SettingsStore
+    {
+        private static readonly JsonSerializerOptions IndentedOptions = new() { WriteIndented = true };
+
+        /// <summary>
+        /// 读取设置；文件不存在时返回默认设置，内容损坏时抛出异常
+        /// </summary>
+        public static SettingsData Load()
+        {
+            if (!File.Exists(AppPaths.SettingsFilePath))
+            {
+                return new SettingsData();
+            }
+
+            var json = File.ReadAllText(AppPaths.SettingsFilePath);
+            return JsonSerializer.Deserialize<SettingsData>(json) ?? new SettingsData();
+        }
+
+        public static void Save(SettingsData settings)
+        {
+            var json = JsonSerializer.Serialize(settings, IndentedOptions);
+            File.WriteAllText(AppPaths.SettingsFilePath, json);
+        }
     }
 
     /// <summary>

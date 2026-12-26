@@ -1,11 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
-using System.Windows.Forms;
 using unreal_GUI.Model;
 using unreal_GUI.Model.Basic;
 
@@ -68,16 +68,15 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private void SelectInputPath()
         {
-            var dialog = new FolderBrowserDialog
+            var dialog = new OpenFolderDialog
             {
-                Description = "选择需要清理的项目目录",
-                UseDescriptionForTitle = true
+                Title = "选择需要清理的项目目录"
             };
 
-            if (dialog.ShowDialog() == DialogResult.OK)
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
             {
                 // 获取选择的文件夹路径
-                InputPath = dialog.SelectedPath;
+                InputPath = dialog.FolderName;
                 TipClearCache = "工程路径已设置: " + InputPath;
                 IsCleanButtonEnabled = !string.IsNullOrWhiteSpace(InputPath);
             }

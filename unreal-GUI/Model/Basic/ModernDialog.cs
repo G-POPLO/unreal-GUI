@@ -1,58 +1,104 @@
 using iNKORE.UI.WPF.Modern.Controls;
 using System;
-using System.IO;
-using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using unreal_GUI.Model.DialogContent;
 
-
 namespace unreal_GUI.Model.Basic
 {
+    /// <summary>
+    /// 添加模板类别对话框返回的数据
+    /// </summary>
+    public sealed record CategoriesDialogResult(string CategoriesText, string IconPath, string CategoryKey);
+
     public static class ModernDialog
     {
-        public static event EventHandler<string> NavigationRequested;
+        private const double MessageMaxWidth = 400;
+        private const double MarkdownMaxWidth = 520;
+        private const double MarkdownMaxHeight = 400;
+        private const string InfoGlyph = "\uF167";
+        private const string ErrorGlyph = "\uEA39";
+
+        // ContentDialog 同一时间只能打开一个，用信号量串行化所有弹窗
+        private static readonly SemaphoreSlim DialogLock = new(1, 1);
+
+        /// <summary>
+        /// 串行显示对话框，避免多个 ContentDialog 同时打开导致异常
+        /// </summary>
+        private static async Task<ContentDialogResult> ShowInternalAsync(ContentDialog dialog)
+        {
+            await DialogLock.WaitAsync();
+            try
+            {
+                return await dialog.ShowAsync();
+            }
+            finally
+            {
+                DialogLock.Release();
+            }
+        }
 
         /// <summary>
         /// 显示一个带 Yes/No 按钮的对话框
         /// </summary>
-        public static async Task<bool?> ShowConfirmAsync(string message, string title = "提示")
+        /// <param name="defaultButton">回车触发的默认按钮，破坏性操作应传 Close</param>
+        public static async Task<bool> ShowConfirmAsync(
+            string message,
+            string title = "提示",
+            ContentDialogButton defaultButton = ContentDialogButton.Primary)
         {
             var dialog = new ContentDialog
             {
                 Title = title,
-                Content = message,
+                Content = CreateWrappedText(message),
                 PrimaryButtonText = "是",
                 CloseButtonText = "否",
-                DefaultButton = ContentDialogButton.Primary
+                DefaultButton = defaultButton
             };
 
-            var result = await dialog.ShowAsync();
+            var result = await ShowInternalAsync(dialog);
             return result == ContentDialogResult.Primary;
         }
 
         /// <summary>
         /// 显示一个带 Yes/No 按钮的对话框，但消息内容支持 Markdown 格式
         /// </summary>
-        public static async Task<bool?> ShowMarkdownAsync(string message, string title)
+        public static async Task<bool> ShowMarkdownAsync(string message, string title = "提示")
         {
             var markdownViewer = new Markdig.Wpf.MarkdownViewer
             {
                 Markdown = message
             };
             markdownViewer.Document.FontFamily = new FontFamily("Microsoft YaHei UI");
-            //markdownViewer.Document.Foreground = (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"];
+            // 跟随应用主题前景色，避免深色主题下 Markdown 文本不可读
+            if (Application.Current?.TryFindResource("TextFillColorPrimaryBrush") is Brush foreground)
+            {
+                markdownViewer.Document.Foreground = foreground;
+            }
+
+            // 限制尺寸并启用滚动，避免长更新日志撑出屏幕
+            var scrollViewer = new ScrollViewer
+            {
+                Content = markdownViewer,
+                MaxWidth = MarkdownMaxWidth,
+                MaxHeight = MarkdownMaxHeight,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+            };
+
             var dialog = new ContentDialog
             {
                 Title = title,
-                Content = markdownViewer,
+                Content = scrollViewer,
                 PrimaryButtonText = "是",
                 CloseButtonText = "否",
                 DefaultButton = ContentDialogButton.Primary
             };
-            var result = await dialog.ShowAsync();
+
+            var result = await ShowInternalAsync(dialog);
             return result == ContentDialogResult.Primary;
         }
 
@@ -61,45 +107,14 @@ namespace unreal_GUI.Model.Basic
         /// </summary>
         public static async Task ShowInfoAsync(string message, string title = "提示")
         {
-            // 创建包含图标和文本内容的StackPanel
-            var stackPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal
-            };
-
-            // 添加提示图标
-            var icon = new FontIcon
-            {
-                Glyph = "\uF167", // InfoSolid图标
-                FontFamily = new FontFamily("Segoe Fluent Icons"),
-                FontSize = 20,
-                Margin = new Thickness(0, 0, 10, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
-            // 直接使用TextBlock，支持文本换行和自适应大小
-            var textBlock = new TextBlock
-            {
-                Text = message,
-                TextWrapping = TextWrapping.Wrap,
-                VerticalAlignment = VerticalAlignment.Center,
-                MaxWidth = 400 // 限制最大宽度以确保可读性
-            };
-
-            stackPanel.Children.Add(icon);
-            stackPanel.Children.Add(textBlock);
-
             var dialog = new ContentDialog
             {
                 Title = title,
-                Content = stackPanel,
-                CloseButtonText = "确定",
-                // 启用自适应大小
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch
+                Content = CreateMessageContent(InfoGlyph, message),
+                CloseButtonText = "确定"
             };
 
-            await dialog.ShowAsync();
+            await ShowInternalAsync(dialog);
         }
 
         /// <summary>
@@ -107,90 +122,61 @@ namespace unreal_GUI.Model.Basic
         /// </summary>
         public static async Task ShowErrorAsync(string message, string title = "错误")
         {
-            // 创建包含图标和文本内容的StackPanel
-            var stackPanel = new StackPanel
-            {
-                Orientation = Orientation.Horizontal
-            };
-
-            // 添加错误图标
-            var icon = new FontIcon
-            {
-                Glyph = "\uEA39", // ErrorBadge图标
-                FontFamily = new FontFamily("Segoe Fluent Icons"),
-                FontSize = 20,
-                Margin = new Thickness(0, 0, 10, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-
-            // 直接使用TextBlock，支持文本换行和自适应大小
-            var textBlock = new TextBlock
-            {
-                Text = message,
-                TextWrapping = TextWrapping.Wrap,
-                VerticalAlignment = VerticalAlignment.Center,
-                MaxWidth = 400 // 限制最大宽度以确保可读性
-            };
-
-            stackPanel.Children.Add(icon);
-            stackPanel.Children.Add(textBlock);
-
             var dialog = new ContentDialog
             {
                 Title = title,
-                Content = stackPanel,
+                Content = CreateMessageContent(ErrorGlyph, message),
                 PrimaryButtonText = "复制信息到剪切板",
                 DefaultButton = ContentDialogButton.Close,
-                CloseButtonText = "确认",
-                // 启用自适应大小
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch
+                CloseButtonText = "确认"
             };
 
-            var result = await dialog.ShowAsync();
+            var result = await ShowInternalAsync(dialog);
             if (result == ContentDialogResult.Primary)
             {
-                // 复制信息到剪切板
-                Clipboard.SetText(message);
+                try
+                {
+                    Clipboard.SetDataObject(message ?? string.Empty, true);
+                }
+                catch (Exception)
+                {
+                    // 剪贴板被其他程序占用时忽略复制失败，避免中断提示流程
+                }
             }
         }
 
         /// <summary>
         /// 显示可自定义按钮的对话框
         /// </summary>
-
-        public static async Task<ContentDialogResult> ShowCustomAsync
-            (
+        public static async Task<ContentDialogResult> ShowCustomAsync(
             string message,
             string title,
             string primaryButton,
-            string closeButton,
-            string secondaryButton
-             )
-
+            string closeButton = "取消",
+            string secondaryButton = null)
         {
             var dialog = new ContentDialog
             {
                 Title = title,
-                Content = message,
+                Content = CreateWrappedText(message),
                 PrimaryButtonText = primaryButton,
-                SecondaryButtonText = secondaryButton,
                 CloseButtonText = closeButton,
                 DefaultButton = ContentDialogButton.Primary
             };
 
-            return await dialog.ShowAsync();
-        }
+            if (!string.IsNullOrEmpty(secondaryButton))
+            {
+                dialog.SecondaryButtonText = secondaryButton;
+            }
 
-        public static JsonSerializerOptions GetOptions()
-        {
-            return new JsonSerializerOptions { WriteIndented = true };
+            return await ShowInternalAsync(dialog);
         }
 
         /// <summary>
         /// 显示"添加自定义按钮"的对话框
         /// </summary>
-        public static async Task<ContentDialogResult> ShowAddCustomDialogAsync(JsonSerializerOptions options)
+        /// <returns>用户填写的按钮信息；取消或输入无效时返回 null</returns>
+        public static async Task<CustomButton> ShowAddCustomDialogAsync()
         {
             var content = new Add_DialogContent();
             var dialog = new ContentDialog
@@ -206,123 +192,54 @@ namespace unreal_GUI.Model.Basic
             // 设置对话框引用
             content.Dialog = dialog;
 
-            var result = await dialog.ShowAsync();
-            if (result == ContentDialogResult.Primary)
+            var result = await ShowInternalAsync(dialog);
+            if (result != ContentDialogResult.Primary)
             {
-                var buttonName = content.ButtonNameTextBox.Text;
-                var folderPath = content.FolderPathTextBox.Text;
-                if (!string.IsNullOrWhiteSpace(buttonName) && !string.IsNullOrWhiteSpace(folderPath))
-                {
-                    // 读取现有设置
-                    var settings = new SettingsData();
-                    if (File.Exists(AppPaths.SettingsFilePath))
-                    {
-                        var json = File.ReadAllText(AppPaths.SettingsFilePath);
-                        settings = JsonSerializer.Deserialize<SettingsData>(json) ?? new SettingsData();
-                    }
-
-                    // 若不存在配置，则初始化列表
-                    if (settings.CustomButtons == null)
-                    {
-                        settings.CustomButtons = [];
-                    }
-                    settings.CustomButtons.Add(new CustomButton { Name = buttonName, Path = folderPath });
-                    // 保存更新后的设置
-                    var jsonSettings = JsonSerializer.Serialize(settings, options);
-                    File.WriteAllText(AppPaths.SettingsFilePath, jsonSettings);
-                }
+                return null;
             }
 
-            if (result == ContentDialogResult.Primary)
+            var buttonName = content.ButtonNameTextBox.Text;
+            var folderPath = content.FolderPathTextBox.Text;
+            if (string.IsNullOrWhiteSpace(buttonName) || string.IsNullOrWhiteSpace(folderPath))
             {
-                // 通知QuickAccess页面刷新
-                NavigationRequested?.Invoke(null, "QuickAccess");
-                return result;
+                return null;
             }
 
-            return result;
+            return new CustomButton { Name = buttonName, Path = folderPath };
         }
-
-
 
         /// <summary>
         /// 显示"删除自定义按钮"的对话框
         /// </summary>
-        public static async Task<ContentDialogResult> ShowDeleteCustomDialogAsync()
+        /// <returns>是否至少删除了一项</returns>
+        public static async Task<bool> ShowDeleteCustomDialogAsync()
         {
             var content = new Delete_DialogContent();
+            bool deleted = false;
 
-            // 读取现有设置并更新 ListBox
-            if (File.Exists(AppPaths.SettingsFilePath))
-            {
-                var json = File.ReadAllText(AppPaths.SettingsFilePath);
-                var settings = JsonSerializer.Deserialize<SettingsData>(json);
+            // 记录删除完成状态，由调用方决定是否刷新列表
+            content.DeleteCompleted += (_, _) => deleted = true;
 
-                if (settings?.CustomButtons != null)
-                {
-                    content.ButtonsListBox.ItemsSource = settings.CustomButtons;
-                }
-            }
-
-            // 为删除按钮添加删除完成后的刷新事件
-            content.DeleteCompleted += (sender, args) =>
-            {
-                // 删除完成后立即通知QuickAccess页面刷新
-                NavigationRequested?.Invoke(null, "QuickAccess");
-            };
-
-            ContentDialog dialog = new()
+            var dialog = new ContentDialog
             {
                 Title = "删除自定义文件夹",
                 PrimaryButtonText = "关闭",
                 DefaultButton = ContentDialogButton.Primary,
                 Content = content
             };
-            var result = await dialog.ShowAsync();
 
-            return result;
+            await ShowInternalAsync(dialog);
+            return deleted;
         }
-
 
         /// <summary>
         /// 显示添加模板类别对话框
         /// </summary>
-        /// <param name="enginePath">引擎安装路径，用于定位TemplateCategories.ini文件</param>
-        /// <summary>
-        /// 将文本附加到指定文件
-        /// </summary>
-        /// <param name="filePath">文件路径</param>
-        /// <param name="text">要附加的文本</param>
-        /// <returns>是否成功附加</returns>
-        private static async Task<bool> AppendTextToFile(string filePath, string text)
-        {
-            try
-            {
-                // 确保目录存在
-                Directory.CreateDirectory(Path.GetDirectoryName(filePath));
-
-                using StreamWriter writer = new(filePath, true);
-                // 添加空行分隔不同类别（如果文件已有内容）
-                if (File.Exists(filePath) && new FileInfo(filePath).Length > 0)
-                {
-                    await writer.WriteLineAsync();
-                }
-                await writer.WriteLineAsync(text);
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await ShowErrorAsync("保存类别失败：" + ex.Message, "错误");
-                return false;
-            }
-        }
-
-        public static async Task<ContentDialogResult> ShowCategoriesDialogAsync(string enginePath)
+        /// <returns>用户填写的类别信息；取消或未生成类别文本时返回 null</returns>
+        public static async Task<CategoriesDialogResult> ShowCategoriesDialogAsync()
         {
             var content = new Add_Categories();
-
-            ContentDialog dialog = new()
+            var dialog = new ContentDialog
             {
                 Title = "添加模板类别",
                 PrimaryButtonText = "保存",
@@ -331,140 +248,58 @@ namespace unreal_GUI.Model.Basic
                 Content = content
             };
 
-            var result = await dialog.ShowAsync();
-
-            // 处理保存逻辑
-            if (result == ContentDialogResult.Primary && content.ViewModel != null)
+            var result = await ShowInternalAsync(dialog);
+            if (result != ContentDialogResult.Primary)
             {
-                try
-                {
-                    // 获取TemplateCategories.ini文件路径
-                    string categoriesFilePath = Path.Combine(enginePath, "Templates", "TemplateCategories.ini");
-
-                    // 确保Templates目录存在
-                    Directory.CreateDirectory(Path.GetDirectoryName(categoriesFilePath));
-
-                    // 获取生成的类别文本
-                    string categoriesText = content.ViewModel.GeneratedCategoriesText;
-
-                    if (string.IsNullOrEmpty(categoriesText))
-                    {
-                        await ShowInfoAsync("没有生成类别文本，请先填写必要信息并点击'生成Categories文本'按钮。", "提示");
-                        return result;
-                    }
-
-                    // 写入失败时 AppendTextToFile 已弹出包含真实原因的提示，这里不再给出误导性文案
-                    if (await AppendTextToFile(categoriesFilePath, categoriesText))
-                    {
-                        // 通知用户保存成功
-                        await ShowInfoAsync("类别已成功添加到TemplateCategories.ini文件。", "成功");
-
-                        // 如果用户已选择图标，提示用户复制图标到正确位置
-                        if (!string.IsNullOrEmpty(content.ViewModel.IconPath))
-                        {
-                            string targetIconPath = Path.Combine(enginePath, "Templates", "Media", content.ViewModel.CategoryKey + "_2X.png");
-                            Directory.CreateDirectory(Path.GetDirectoryName(targetIconPath));
-
-                            // 复制图标到目标位置
-                            File.Copy(content.ViewModel.IconPath, targetIconPath, true);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    await ShowErrorAsync("保存类别失败：" + ex.Message, "错误");
-                }
+                return null;
             }
-            return result;
+
+            var categoriesText = content.ViewModel.GeneratedCategoriesText;
+            if (string.IsNullOrEmpty(categoriesText))
+            {
+                await ShowInfoAsync("没有生成类别文本，请先填写必要信息并点击'生成Categories文本'按钮。", "提示");
+                return null;
+            }
+
+            return new CategoriesDialogResult(categoriesText, content.ViewModel.IconPath, content.ViewModel.CategoryKey);
         }
 
         /// <summary>
-        /// 显示压缩信息对话框
+        /// 创建带图标的消息内容
         /// </summary>
-        /// <param name="inputPath">要压缩的文件或目录路径</param>
-        /// <param name="outputDirectory">输出目录路径</param>
-        /// <param name="compressionLevel">压缩级别（0-9，默认5）</param>
-        /// <returns>压缩是否成功</returns>
-        //public static async Task<bool> ShowCompressInfoAsync(string inputPath, string outputDirectory, int compressionLevel = 5, bool solidCompress = true)
-        //{
-        //    // 构建完整的输出压缩文件路径
-        //    // 检查输入路径是否为.uproject文件
-        //    string projectName = "Project";
-        //    if (!string.IsNullOrEmpty(inputPath))
-        //    {
-        //        if (Path.GetExtension(inputPath) == ".uproject")
-        //        {
-        //            projectName = Path.GetFileNameWithoutExtension(inputPath);
-        //        }
-        //        else
-        //        {
-        //            // 如果是目录，查找其中的.uproject文件
-        //            if (Directory.Exists(inputPath))
-        //            {
-        //                var uprpojectFiles = Directory.GetFiles(inputPath, "*.uproject");
-        //                if (uprpojectFiles.Length > 0)
-        //                {
-        //                    projectName = Path.GetFileNameWithoutExtension(uprpojectFiles[0]);
-        //                }
-        //            }
-        //        }
-        //    }
-        //    string outputArchivePath = Path.Combine(outputDirectory, $"{projectName}.7z");
+        private static StackPanel CreateMessageContent(string glyph, string message)
+        {
+            var stackPanel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal
+            };
 
-        //    var dialog = new ContentDialog
-        //    {
-        //        Title = "压缩项目",
-        //        CloseButtonText = "关闭",
-        //        PrimaryButtonText = "取消",
-        //        DefaultButton = ContentDialogButton.Close,
-        //    };
+            var icon = new FontIcon
+            {
+                Glyph = glyph,
+                FontFamily = new FontFamily("Segoe Fluent Icons"),
+                FontSize = 20,
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
 
-        //    // 创建压缩信息控件
-        //    var compressInfo = new CompressInfo();
-        //    dialog.Content = compressInfo;
+            stackPanel.Children.Add(icon);
+            stackPanel.Children.Add(CreateWrappedText(message));
+            return stackPanel;
+        }
 
-        //    // 设置Dialog属性
-        //    compressInfo.Dialog = dialog;
-
-        //    bool isCanceled = false;
-        //    bool success = false;
-
-        //    // 处理取消按钮
-        //    dialog.PrimaryButtonClick += (sender, args) =>
-        //    {
-        //        args.Cancel = true; // 取消关闭对话框
-        //        isCanceled = true;
-        //        compressInfo.UpdateCompressInfo("正在取消压缩...");
-        //    };
-
-        //    // 异步执行压缩任务
-        //    var compressTask = Task.Run(async () =>
-        //    {
-        //        try
-        //        {
-        //            // 调用CompressCore.CompressFilesAsync进行压缩
-        //            success = await CompressCore.CompressFilesAsync(
-        //                inputPath,
-        //                outputArchivePath,
-        //                compressionLevel: compressionLevel,
-        //                soildcompress: solidCompress
-        //            );
-        //        }
-        //        catch (Exception ex)
-        //        {
-        //            success = false;
-        //            compressInfo.UpdateCompressInfo($"压缩失败: {ex.Message}");
-        //            compressInfo.UpdateCurrentOperation($"错误: {ex.Message}");
-        //        }
-        //    });
-
-        //    // 显示对话框
-        //    await dialog.ShowAsync();
-
-        //    // 等待压缩任务完成
-        //    await compressTask;
-
-        //    return success && !isCanceled;
-        //}
+        /// <summary>
+        /// 创建自动换行的文本内容，避免长文本撑宽对话框
+        /// </summary>
+        private static TextBlock CreateWrappedText(string message)
+        {
+            return new TextBlock
+            {
+                Text = message,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = MessageMaxWidth,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+        }
     }
 }

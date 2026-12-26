@@ -87,9 +87,9 @@ namespace unreal_GUI.ViewModel
 
             if (!File.Exists(AppPaths.SettingsFilePath))
             {
-                var result = await ModernDialog.ShowConfirmAsync("未检测到引擎，请先去设置引擎目录", "提示");
+                bool result = await ModernDialog.ShowConfirmAsync("未检测到引擎，请先去设置引擎目录", "提示");
 
-                if (result == true)
+                if (result)
                 {
                     // 用户选择"是"，触发导航到设置页面事件
                     NavigateToPage("Settings");

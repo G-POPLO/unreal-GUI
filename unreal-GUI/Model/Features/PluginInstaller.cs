@@ -77,9 +77,10 @@ namespace unreal_GUI.Model.Features
                 Directory.CreateDirectory(tempDir);
 
                 // 使用 7za.exe 解压到临时目录
-                if (!await CompressCore.ExtractArchiveAsync(archivePath, tempDir))
+                CompressResult extractResult = await CompressCore.ExtractArchiveAsync(archivePath, tempDir);
+                if (!extractResult.Success)
                 {
-                    return Fail("解压压缩包失败");
+                    return Fail(extractResult.ErrorMessage);
                 }
 
                 // 插件根目录 = 包含 .uplugin 文件的目录

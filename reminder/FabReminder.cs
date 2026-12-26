@@ -88,28 +88,28 @@ namespace reminder
         /// 自动化领取Fab免费资产
         /// </summary>
         /// <returns>领取结果，true表示成功</returns>
-        public static async Task<bool> AutoClaimFabAssetsAsync()
-        {
-            try
-            {
-                Console.WriteLine("开始自动化领取Fab免费资产...");
-                bool result = await Playwright.AutoClaimFabAssetsAsync();
-                if (result)
-                {
-                    Console.WriteLine("Fab免费资产自动化领取完成");
-                }
-                else
-                {
-                    Console.WriteLine("Fab免费资产自动化领取失败");
-                }
-                return result;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"自动化领取Fab免费资产时发生错误: {ex.Message}");
-                return false;
-            }
-        }
+        //public static async Task<bool> AutoClaimFabAssetsAsync()
+        //{
+        //    try
+        //    {
+        //        Console.WriteLine("开始自动化领取Fab免费资产...");
+        //        bool result = await Playwright.AutoClaimFabAssetsAsync();
+        //        if (result)
+        //        {
+        //            Console.WriteLine("Fab免费资产自动化领取完成");
+        //        }
+        //        else
+        //        {
+        //            Console.WriteLine("Fab免费资产自动化领取失败");
+        //        }
+        //        return result;
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        Console.WriteLine($"自动化领取Fab免费资产时发生错误: {ex.Message}");
+        //        return false;
+        //    }
+        //}
 
         /// <summary>
         /// 显示带操作按钮的通知，现在通知事件暂不使用

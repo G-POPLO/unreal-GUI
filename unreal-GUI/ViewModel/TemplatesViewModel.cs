@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Toolkit.Uwp.Notifications;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -10,7 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using System.Windows.Forms;
+
 using System.Windows.Media.Imaging;
 using unreal_GUI.Model;
 using unreal_GUI.Model.Basic;
@@ -169,12 +170,12 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private async Task BrowseIconAsync()
         {
-            using var openFileDialog = new OpenFileDialog();
+            var openFileDialog = new OpenFileDialog();
             openFileDialog.Filter = "PNG图片文件 (*.png)|*.png|所有文件 (*.*)|*.*";
             openFileDialog.Title = "选择模板图标";
             openFileDialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
 
-            if (openFileDialog.ShowDialog() == DialogResult.OK)
+            if (openFileDialog.ShowDialog() == true)
             {
                 try
                 {
@@ -208,12 +209,12 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private async Task BrowsePreviewAsync()
         {
-            using var openFileDialog = new OpenFileDialog();
+            var openFileDialog = new OpenFileDialog();
             openFileDialog.Filter = "PNG图片文件 (*.png)|*.png|所有文件 (*.*)|*.*";
             openFileDialog.Title = "选择模板预览图";
             openFileDialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
 
-            if (openFileDialog.ShowDialog() == DialogResult.OK)
+            if (openFileDialog.ShowDialog() == true)
             {
                 try
                 {
@@ -380,8 +381,13 @@ namespace unreal_GUI.ViewModel
                 Directory.CreateDirectory(templateDir);
                 // 备份TemplateCategories.ini文件
                 await BackupTemplateCategoriesAsync();
-                // 显示添加类别对话框，并传入引擎路径
-                await ModernDialog.ShowCategoriesDialogAsync(SelectedEngine.Path);
+                // 显示添加类别对话框
+                string enginePath = SelectedEngine.Path;
+                var dialogResult = await ModernDialog.ShowCategoriesDialogAsync();
+                if (dialogResult != null)
+                {
+                    await SaveCategoriesAsync(enginePath, dialogResult);
+                }
 
             }
             catch (Exception ex)
@@ -390,6 +396,57 @@ namespace unreal_GUI.ViewModel
             }
 
 
+        }
+
+        /// <summary>
+        /// 将对话框填写的类别写入 TemplateCategories.ini 并复制图标
+        /// </summary>
+        private static async Task SaveCategoriesAsync(string enginePath, CategoriesDialogResult data)
+        {
+            string templatesDir = Path.Combine(enginePath, "Templates");
+            string categoriesFilePath = Path.Combine(templatesDir, "TemplateCategories.ini");
+
+            try
+            {
+                Directory.CreateDirectory(templatesDir);
+                AppendTextToFile(categoriesFilePath, data.CategoriesText);
+            }
+            catch (Exception ex)
+            {
+                await ModernDialog.ShowErrorAsync("保存类别失败：" + ex.Message, "错误");
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(data.IconPath))
+            {
+                try
+                {
+                    string mediaDir = Path.Combine(templatesDir, "Media");
+                    Directory.CreateDirectory(mediaDir);
+                    File.Copy(data.IconPath, Path.Combine(mediaDir, data.CategoryKey + "_2X.png"), true);
+                }
+                catch (Exception ex)
+                {
+                    await ModernDialog.ShowErrorAsync("类别已保存，但复制图标失败：" + ex.Message, "错误");
+                    return;
+                }
+            }
+
+            await ModernDialog.ShowInfoAsync("类别已成功添加到TemplateCategories.ini文件。", "成功");
+        }
+
+        /// <summary>
+        /// 将文本追加到指定文件
+        /// </summary>
+        private static void AppendTextToFile(string filePath, string text)
+        {
+            using var writer = new StreamWriter(filePath, true);
+            // 文件已有内容时添加空行分隔不同类别
+            if (writer.BaseStream.Length > 0)
+            {
+                writer.WriteLine();
+            }
+            writer.WriteLine(text);
         }
 
         // 重置命令
@@ -587,13 +644,12 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private async Task BrowseProjectAsync()
         {
-            using OpenFileDialog openFileDialog = new();
+            OpenFileDialog openFileDialog = new();
             openFileDialog.Filter = "Unreal Engine项目文件 (*.uproject)|*.uproject|所有文件 (*.*)|*.*";
             openFileDialog.Title = "选择Unreal Engine项目文件";
             openFileDialog.Multiselect = false;
-            DialogResult result = openFileDialog.ShowDialog();
 
-            if (result == DialogResult.OK && !string.IsNullOrWhiteSpace(openFileDialog.FileName))
+            if (openFileDialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(openFileDialog.FileName))
             {
 
                 string projectFilePath = openFileDialog.FileName;

@@ -5,9 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:viewmodel="clr-namespace:unreal_GUI.ViewModel"
              xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern"
-             mc:Ignorable="d" 
-             
-             Unloaded="UserControl_Unloaded">
+             mc:Ignorable="d">
     <UserControl.DataContext>
         <viewmodel:QuickAccessViewModel />
     </UserControl.DataContext>

@@ -1,11 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using System.Windows.Forms;
+using System.Windows;
 using System.Windows.Media.Imaging;
 using unreal_GUI.Model.Basic;
+using ContentDialogButton = iNKORE.UI.WPF.Modern.Controls.ContentDialogButton;
 
 namespace unreal_GUI.ViewModel
 {
@@ -41,17 +43,14 @@ namespace unreal_GUI.ViewModel
         [ObservableProperty]
         public partial string InputPath { get; set; } = string.Empty;
 
-        [ObservableProperty]
-        public partial System.Windows.Visibility Is7zUpdateVisible { get; set; } = System.Windows.Visibility.Collapsed;
 
-        [ObservableProperty]
-        public partial System.Windows.Visibility Is7zOutputVisible { get; set; } = System.Windows.Visibility.Visible;
+        public Visibility Is7zUpdateVisible => IncrementalUpdate ? Visibility.Visible : Visibility.Collapsed;
 
-        [ObservableProperty]
-        public partial string CompressButtonText { get; set; } = "开始压缩";
+        public Visibility Is7zOutputVisible => IncrementalUpdate ? Visibility.Collapsed : Visibility.Visible;
 
-        [ObservableProperty]
-        public partial System.Windows.Visibility IsProjectCardVisible { get; set; } = System.Windows.Visibility.Visible;
+        public Visibility IsProjectCardVisible => IncrementalUpdate ? Visibility.Collapsed : Visibility.Visible;
+
+        public string CompressButtonText => IncrementalUpdate ? "开始增量更新" : "开始压缩";
 
         // 增量更新是否可用（-mx <= 5时可用）
         public bool IsIncrementalUpdateEnabled => CompressLevel <= 5 && !SkipTextureCompression && !SolidCompress;
@@ -75,29 +74,21 @@ namespace unreal_GUI.ViewModel
             OnPropertyChanged(nameof(IsIncrementalUpdateEnabled));
         }
 
-        // 增量更新变化时更新允许删除文件的可用性和_7zUpdate可见性
         partial void OnIncrementalUpdateChanged(bool value)
         {
-            // 控制_7zUpdate可见性
-            Is7zUpdateVisible = value ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
-            // 控制_7zOutput可见性（与_7zUpdate相反）
-            Is7zOutputVisible = value ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+            OnPropertyChanged(nameof(Is7zUpdateVisible));
+            OnPropertyChanged(nameof(Is7zOutputVisible));
+            OnPropertyChanged(nameof(IsProjectCardVisible));
+            OnPropertyChanged(nameof(CompressButtonText));
 
-            // 控制ProjectCard可见性（增量更新启用时隐藏）
-            IsProjectCardVisible = value ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
 
-            // 更新按钮文本
-            CompressButtonText = value ? "开始增量更新" : "开始压缩";
-
-            // 通知 IsSkipTextureCompressionEnabled 属性已变化
             OnPropertyChanged(nameof(IsSkipTextureCompressionEnabled));
 
-            // 如果启用增量更新，自动关闭固实压缩（过滤器保持用户选择）
+            // 如果启用增量更新，自动关闭固实压缩
             if (value)
             {
                 SolidCompress = false;
-                // 注意：不再自动关闭过滤器，让用户可以控制增量更新时是否使用过滤
             }
         }
 
@@ -139,9 +130,7 @@ namespace unreal_GUI.ViewModel
                 Filter = "Unreal Project Files (*.uproject)|*.uproject"
             };
 
-            var result = dialog.ShowDialog();
-
-            if (result == DialogResult.OK)
+            if (dialog.ShowDialog() == true)
             {
                 ProjectPath = dialog.FileName;
                 ParseProjectInfo();
@@ -152,22 +141,20 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private void SelectOutput()
         {
-            using var dialog = new FolderBrowserDialog
+            var dialog = new OpenFolderDialog
             {
-                Description = "选择输出文件夹",
-                UseDescriptionForTitle = true
+                Title = "选择输出文件夹"
             };
 
             // 如果已有输出路径，设置为初始目录
             if (!string.IsNullOrWhiteSpace(OutputPath) && Directory.Exists(OutputPath))
             {
-                dialog.SelectedPath = OutputPath;
+                dialog.InitialDirectory = OutputPath;
             }
 
-            DialogResult result = dialog.ShowDialog();
-            if (result == DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
             {
-                OutputPath = dialog.SelectedPath;
+                OutputPath = dialog.FolderName;
             }
         }
 
@@ -179,9 +166,7 @@ namespace unreal_GUI.ViewModel
                 Filter = "7z Archive Files (*.7z)|*.7z"
             };
 
-            var result = dialog.ShowDialog();
-
-            if (result == DialogResult.OK)
+            if (dialog.ShowDialog() == true)
             {
                 InputPath = dialog.FileName;
             }
@@ -203,7 +188,7 @@ namespace unreal_GUI.ViewModel
                 string projectDir = Path.GetDirectoryName(ProjectPath);
                 string projectName = Path.GetFileNameWithoutExtension(ProjectPath);
 
-                bool success = false;
+                CompressResult result;
 
                 if (IncrementalUpdate)
                 {
@@ -220,27 +205,16 @@ namespace unreal_GUI.ViewModel
                         return;
                     }
 
-                    if (Path.GetExtension(InputPath) != ".7z")
+                    if (!string.Equals(Path.GetExtension(InputPath), ".7z", StringComparison.OrdinalIgnoreCase))
                     {
                         await ModernDialog.ShowErrorAsync("增量更新只能使用7z格式的压缩包", "错误");
                         return;
                     }
 
-                    // 获取现有压缩包的路径作为输出路径
-                    string outputArchivePath = InputPath;
-
-                    // 检查压缩包是否为固实压缩
-                    bool isSolid = await CompressCore.IsSolidArchiveAsync(outputArchivePath);
-                    if (isSolid)
-                    {
-                        await ModernDialog.ShowErrorAsync("无法更新固实压缩的压缩包，请重新创建压缩包或取消固实压缩", "错误");
-                        return;
-                    }
-
-                    // 调用增量更新方法
-                    success = await CompressCore.UpdateArchiveAsync(
+                    // 调用增量更新方法（内部会校验是否为固实压缩）
+                    result = await CompressCore.UpdateArchiveAsync(
                         projectDir,
-                        outputArchivePath,
+                        InputPath,
                         compressionLevel: CompressLevel,
                         filter: Filter
                     );
@@ -257,11 +231,25 @@ namespace unreal_GUI.ViewModel
                     // 构建完整的输出压缩文件路径
                     string outputArchivePath = Path.Combine(OutputPath, $"{projectName}.7z");
 
+                    // 7za 的 a 命令对已存在压缩包是合并更新，不会删除项目中已不存在的旧文件，
+                    // 因此“开始压缩”前需要用户确认覆盖，由 CompressCore 删除旧包后重新生成
+                    if (File.Exists(outputArchivePath))
+                    {
+                        bool overwrite = await ModernDialog.ShowConfirmAsync(
+                            $"输出路径已存在同名压缩包：\n{outputArchivePath}\n\n继续将覆盖该压缩包，是否继续？",
+                            "压缩包已存在",
+                            ContentDialogButton.Close);
+                        if (!overwrite)
+                        {
+                            return;
+                        }
+                    }
+
                     // 根据是否启用跳过贴图压缩选择压缩方法
                     if (SkipTextureCompression)
                     {
                         // 智能压缩：Textures使用存储模式，其他文件使用高压缩率
-                        success = await CompressCore.SmartCompressAsync(
+                        result = await CompressCore.SmartCompressAsync(
                             projectDir,
                             outputArchivePath,
                             compressionLevel: CompressLevel,
@@ -272,17 +260,17 @@ namespace unreal_GUI.ViewModel
                     else
                     {
                         // 普通压缩
-                        success = await CompressCore.CompressFilesAsync(
-                             projectDir,
-                             outputArchivePath,
-                             compressionLevel: CompressLevel,
-                             soildcompress: SolidCompress,
-                             filter: Filter
-                         );
+                        result = await CompressCore.CompressFilesAsync(
+                            projectDir,
+                            outputArchivePath,
+                            compressionLevel: CompressLevel,
+                            solidCompress: SolidCompress,
+                            filter: Filter
+                        );
                     }
                 }
 
-                if (success)
+                if (result.Success)
                 {
                     SoundFX.PlaySound(4);
                     string successMessage = IncrementalUpdate ? "增量更新完成" : "压缩完成";
@@ -301,7 +289,11 @@ namespace unreal_GUI.ViewModel
                         }
                     }
                 }
-
+                else
+                {
+                    SoundFX.PlaySound(2);
+                    await ModernDialog.ShowErrorAsync(result.ErrorMessage, "错误");
+                }
             }
             catch (Exception ex)
             {
@@ -324,7 +316,10 @@ namespace unreal_GUI.ViewModel
                 var root = doc.RootElement;
 
                 // 获取引擎版本
-                string engineVersion = root.GetProperty("EngineAssociation").GetString() ?? "未知";
+                string engineVersion = root.TryGetProperty("EngineAssociation", out var engineElement)
+                    && engineElement.ValueKind == System.Text.Json.JsonValueKind.String
+                    ? engineElement.GetString() ?? "未知"
+                    : "未知";
 
                 // 获取文件修改时间
                 DateTime lastWriteTime = File.GetLastWriteTime(ProjectPath);

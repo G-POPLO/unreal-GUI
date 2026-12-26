@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -55,14 +56,14 @@ namespace unreal_GUI.ViewModel
         [RelayCommand]
         private void SelectFolder()
         {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            var dialog = new OpenFolderDialog
             {
-                Description = "选择文件夹"
+                Title = "选择文件夹"
             };
-            var result = dialog.ShowDialog();
-            if (result == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
+
+            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
             {
-                InputPath = dialog.SelectedPath;
+                InputPath = dialog.FolderName;
             }
         }
 

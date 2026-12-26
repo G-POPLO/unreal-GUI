@@ -41,17 +41,7 @@
             <Link>App\7za.exe</Link>
         </None>
 
-        <!-- Icon -->
-        <!--<None Include="Icon\icon.ico">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>-->
-
-        <!-- Batch file -->
-        <!--<None Include="Update.bat">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>-->
-
-        <!-- Sound files (with subfolder support) -->
+       
         <None Include="$(ProjectDir)Sound\**\*">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <Link>Sound\%(RecursiveDir)%(Filename)%(Extension)</Link>

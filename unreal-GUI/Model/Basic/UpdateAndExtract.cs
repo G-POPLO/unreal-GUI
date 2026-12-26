@@ -61,8 +61,8 @@ namespace unreal_GUI.Model.Basic
                 if (Version.Parse(latestVersion) > Version.Parse(currentVersion))
                 {
                     string updateBody = release_info.RootElement.TryGetProperty("body", out JsonElement bodyElement) ? bodyElement.GetString() ?? "无更新内容" : "无更新内容";
-                    bool? result = await ModernDialog.ShowMarkdownAsync($"发现新版本{latestVersion}\n\n更新内容:\n{updateBody}\n\n是否下载？", "提示");
-                    if (result == true)
+                    bool result = await ModernDialog.ShowMarkdownAsync($"发现新版本{latestVersion}\n\n更新内容:\n{updateBody}\n\n是否下载？", "提示");
+                    if (result)
                     {
                         await DownloadAndUpdateAsync();
                     }
